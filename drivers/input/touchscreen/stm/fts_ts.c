@@ -61,6 +61,7 @@
 #include <linux/t-base-tui.h>
 #endif
 #include "fts_ts.h"
+#include "../../../i2c/busses/i2c-exynos5.h"
 
 #if defined(CONFIG_SECURE_TOUCH)
 #include <linux/clk.h>
@@ -1842,7 +1843,8 @@ static irqreturn_t fts_interrupt_handler(int irq, void *handle)
 #endif
 
 	/* prevent CPU from entering deep sleep */
-	pm_qos_update_request(&info->pm_qos_req, 100);
+	pm_qos_update_request(&info->pm_i2c_req, 100);
+	pm_qos_update_request(&info->pm_touch_req, 100);
 
 #ifdef FTS_SUPPORT_SIDE_GESTURE
 	if ((info->board->support_sidegesture) &&
@@ -1866,7 +1868,8 @@ static irqreturn_t fts_interrupt_handler(int irq, void *handle)
 		fts_event_handler_type_b(info, info->data, evtcount);
 	}
 
-	pm_qos_update_request(&info->pm_qos_req, PM_QOS_DEFAULT_VALUE);
+	pm_qos_update_request(&info->pm_i2c_req, PM_QOS_DEFAULT_VALUE);
+	pm_qos_update_request(&info->pm_touch_req, PM_QOS_DEFAULT_VALUE);
 
 #ifdef FTS_SUPPORT_SIDE_GESTURE
 	if ((info->board->support_sidegesture) &&
@@ -2299,6 +2302,7 @@ static int fts_setup_drv_data(struct i2c_client *client)
 static int fts_probe(struct i2c_client *client, const struct i2c_device_id *idp)
 {
 	int retval;
+	struct exynos5_i2c *i2c_master = (struct exynos5_i2c *)client->adapter->algo_data;
 	struct fts_ts_info *info = NULL;
 	static char fts_ts_phys[64] = { 0 };
 	int i = 0;
@@ -2453,8 +2457,15 @@ static int fts_probe(struct i2c_client *client, const struct i2c_device_id *idp)
 
 	info->tsp_enabled = true;
 
-	pm_qos_add_request(&info->pm_qos_req, PM_QOS_CPU_DMA_LATENCY,
-			PM_QOS_DEFAULT_VALUE);
+	info->pm_i2c_req.type = PM_QOS_REQ_AFFINE_IRQ;
+	info->pm_i2c_req.irq = i2c_master->irq;
+	pm_qos_add_request(&info->pm_i2c_req, PM_QOS_CPU_DMA_LATENCY,
+			   PM_QOS_DEFAULT_VALUE);
+
+	info->pm_touch_req.type = PM_QOS_REQ_AFFINE_IRQ;
+	info->pm_touch_req.irq = info->irq;
+	pm_qos_add_request(&info->pm_touch_req, PM_QOS_CPU_DMA_LATENCY,
+			   PM_QOS_DEFAULT_VALUE);
 
 	retval = fts_irq_enable(info, true);
 	if (retval < 0) {
@@ -2560,7 +2571,8 @@ err_sec_cmd:
 	if (info->irq_enabled)
 		fts_irq_enable(info, false);
 err_enable_irq:
-	pm_qos_remove_request(&info->pm_qos_req);
+	pm_qos_remove_request(&info->pm_i2c_req);
+	pm_qos_remove_request(&info->pm_touch_req);
 	info->input_dev = NULL;
 
 err_register_input:
@@ -2631,7 +2643,8 @@ static int fts_remove(struct i2c_client *client)
 
 	kfree(info);
 
-	pm_qos_remove_request(&info->pm_qos_req);
+	pm_qos_remove_request(&info->pm_i2c_req);
+	pm_qos_remove_request(&info->pm_touch_req);
 
 	return 0;
 }

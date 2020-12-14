@@ -541,7 +541,9 @@ struct fts_ts_info {
 	int fts_power_state;
 	int wakeful_edge_side;
 	unsigned char fts_mode;
-	struct pm_qos_request pm_qos_req;
+
+	struct pm_qos_request pm_i2c_req;
+	struct pm_qos_request pm_touch_req;
 
 #ifdef FTS_SUPPORT_TA_MODE
 	bool TA_Pluged;
