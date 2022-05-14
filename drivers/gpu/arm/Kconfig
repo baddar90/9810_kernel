@@ -29,13 +29,13 @@ choice
 	help
 	  Select the gpu support version.
 
-config MALI_BIFROST_R35P0
+config MALI_BIFROST_R37P0
 	depends on MALI_THEX
 	bool "Bifrost r37p0 driver for Android"
 
 endchoice
 
-if MALI_BIFROST_R35P0
+if MALI_BIFROST_R37P0
 source "drivers/gpu/arm/bv_r37p0/Kconfig"
 endif
 
