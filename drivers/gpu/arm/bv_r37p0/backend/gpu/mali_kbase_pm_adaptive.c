@@ -38,7 +38,7 @@
  * an intervening GPU active period before power off hysteresis is set to 0.
  */
 #ifndef DEFAULT_PM_ADAPTIVE_HYSTERESIS
-#define DEFAULT_PM_ADAPTIVE_HYSTERESIS (2)
+#define DEFAULT_PM_ADAPTIVE_HYSTERESIS (1)
 #endif
 
 static bool adaptive_shaders_needed(struct kbase_device *kbdev)
