@@ -13,7 +13,6 @@
 #include <trace/events/sched.h>
 
 int sched_rr_timeslice = RR_TIMESLICE;
-int sysctl_sched_rr_timeslice = (MSEC_PER_SEC / HZ) * RR_TIMESLICE;
 
 
 void update_rt_load_avg(u64 now, struct sched_rt_entity *rt_se);
