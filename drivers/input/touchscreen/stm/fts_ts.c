@@ -1840,6 +1840,10 @@ static irqreturn_t fts_interrupt_handler(int irq, void *handle)
 		return IRQ_HANDLED;
 	}
 #endif
+
+	/* prevent CPU from entering deep sleep */
+	pm_qos_update_request(&info->pm_qos_req, 100);
+
 #ifdef FTS_SUPPORT_SIDE_GESTURE
 	if ((info->board->support_sidegesture) &&
 		(info->fts_power_state == FTS_POWER_STATE_LOWPOWER)) {
@@ -1861,6 +1865,9 @@ static irqreturn_t fts_interrupt_handler(int irq, void *handle)
 				  FTS_EVENT_SIZE * evtcount);
 		fts_event_handler_type_b(info, info->data, evtcount);
 	}
+
+	pm_qos_update_request(&info->pm_qos_req, PM_QOS_DEFAULT_VALUE);
+
 #ifdef FTS_SUPPORT_SIDE_GESTURE
 	if ((info->board->support_sidegesture) &&
 		(info->fts_power_state == FTS_POWER_STATE_LOWPOWER))
@@ -2446,6 +2453,9 @@ static int fts_probe(struct i2c_client *client, const struct i2c_device_id *idp)
 
 	info->tsp_enabled = true;
 
+	pm_qos_add_request(&info->pm_qos_req, PM_QOS_CPU_DMA_LATENCY,
+			PM_QOS_DEFAULT_VALUE);
+
 	retval = fts_irq_enable(info, true);
 	if (retval < 0) {
 		input_info(true, &info->client->dev,
@@ -2550,7 +2560,7 @@ err_sec_cmd:
 	if (info->irq_enabled)
 		fts_irq_enable(info, false);
 err_enable_irq:
-	input_unregister_device(info->input_dev);
+	pm_qos_remove_request(&info->pm_qos_req);
 	info->input_dev = NULL;
 
 err_register_input:
@@ -2620,6 +2630,8 @@ static int fts_remove(struct i2c_client *client)
 	info->board->power(info, false);
 
 	kfree(info);
+
+	pm_qos_remove_request(&info->pm_qos_req);
 
 	return 0;
 }
